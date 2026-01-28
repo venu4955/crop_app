@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Crop Result</title>
+  <style>
+    body { font-family: Arial; background:#eef4ee; }
+    .box{
+      background:white; padding:20px; width:420px; margin:40px auto;
+      border-radius:12px; box-shadow:0 0 10px gray;
+    }
+    button{
+      width:100%; padding:10px; border:none; border-radius:8px;
+      background:#2e86de; color:white; font-size:16px; margin-top:10px;
+      cursor:pointer;
+    }
+    .save { background:#16a34a; }
+    a{ display:block; text-align:center; margin-top:15px; }
+    .small { color:#555; font-size:13px; margin-top:8px; }
+  </style>
+</head>
+
+<body>
+<div class="box">
+  <h2>✅ Crop Recommendation Result</h2>
+
+  <h3>📍 Location</h3>
+  <p>{{ result.location.village }}, {{ result.location.mandal }}</p>
+  <p>{{ result.location.district }}, {{ result.location.state }}</p>
+
+  <h3>🌾 Inputs</h3>
+  <p>Soil: {{ result.inputs.soil }}</p>
+  <p>Rainfall: {{ result.inputs.rainfall }} mm</p>
+  <p>Temperature: {{ result.inputs.temperature }} °C</p>
+  <p>Acres: {{ result.inputs.acres }}</p>
+  <p>Season: {{ result.inputs.season }}</p>
+
+  <h3>🌱 Recommended Crop</h3>
+  <p><b>{{ result.recommended_crop }}</b></p>
+
+  <h3>💰 Estimated Profit</h3>
+  <p>₹ {{ result.estimated_profit }}</p>
+
+  <button class="save" onclick="saveOffline()">💾 Save Offline</button>
+  <button onclick="readResult()">🔊 Read Result</button>
+
+  <div class="small">✅ Tip: Saved result will appear on Home page even without internet.</div>
+
+  <a href="/">🔙 Back</a>
+</div>
+
+<script>
+  // Language from backend
+  const lang = "{{ result.lang }}"; // en / te / hi
+  const langVoiceMap = { "en":"en-IN", "te":"te-IN", "hi":"hi-IN" };
+
+  function speakText(text){
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = langVoiceMap[lang] || "en-IN";
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  function readResult(){
+    const crop = "{{ result.recommended_crop }}";
+    const profit = "{{ result.estimated_profit }}";
+    const season = "{{ result.inputs.season }}";
+
+    let text = "";
+    if(lang === "te"){
+      text = "సిఫారసు చేసిన పంట " + crop + ". అంచనా లాభం రూపాయలు " + profit + ". సీజన్ " + season + ".";
+    } else if(lang === "hi"){
+      text = "सुझाई गई फसल " + crop + ". अनुमानित लाभ रुपये " + profit + ". सीजन " + season + ".";
+    } else {
+      text = "Recommended crop is " + crop + ". Estimated profit is rupees " + profit + ". Season is " + season + ".";
+    }
+    speakText(text);
+  }
+
+  function saveOffline(){
+    // store everything needed for last result card
+    const data = {
+      savedAt: new Date().toISOString(),
+      lang: "{{ result.lang }}",
+      location: {
+        village: "{{ result.location.village }}",
+        mandal: "{{ result.location.mandal }}",
+        district: "{{ result.location.district }}",
+        state: "{{ result.location.state }}"
+      },
+      inputs: {
+        soil: "{{ result.inputs.soil }}",
+        rainfall: "{{ result.inputs.rainfall }}",
+        temperature: "{{ result.inputs.temperature }}",
+        acres: "{{ result.inputs.acres }}",
+        season: "{{ result.inputs.season }}"
+      },
+      recommended_crop: "{{ result.recommended_crop }}",
+      estimated_profit: "{{ result.estimated_profit }}"
+    };
+
+    localStorage.setItem("last_crop_result", JSON.stringify(data));
+    alert("Saved offline ✅");
+  }
+
+  // Auto-save once when page loads (so user doesn't forget)
+  (function autoSaveOnce(){
+    try { saveOffline(); } catch(e) {}
+  })();
+</script>
+</body>
+</html>

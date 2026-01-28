@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-gradient-to-br from-farm-green-50 via-earth-50 to-farm-green-100 min-h-screen;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white/70 backdrop-blur-lg border border-white/20 shadow-xl rounded-2xl;
+  }
+  
+  .glass-card-hover {
+    @apply transition-all duration-300 hover:bg-white/80 hover:shadow-2xl hover:scale-[1.02];
+  }
+  
+  .input-field {
+    @apply w-full px-4 py-3 bg-white/60 backdrop-blur-sm border border-farm-green-200 rounded-xl 
+           focus:outline-none focus:ring-2 focus:ring-farm-green-500 focus:border-transparent
+           transition-all duration-200 placeholder:text-gray-400;
+  }
+  
+  .btn-primary {
+    @apply px-6 py-3 bg-gradient-to-r from-farm-green-600 to-farm-green-700 text-white 
+           rounded-xl font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 
+           transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  
+  .btn-secondary {
+    @apply px-6 py-3 bg-white/80 backdrop-blur-sm text-farm-green-700 border-2 border-farm-green-300
+           rounded-xl font-semibold shadow-md hover:shadow-lg hover:bg-white transform hover:scale-105 
+           transition-all duration-200;
+  }
+}
+
+/* Leaflet map container */
+.leaflet-container {
+  @apply rounded-xl;
+}
+
+/* Audio wave animation */
+.audio-wave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 40px;
+}
+
+.audio-wave-bar {
+  width: 4px;
+  background: linear-gradient(to top, #287a4f, #369862);
+  border-radius: 2px;
+  animation: wave 1.5s ease-in-out infinite;
+}
+
+.audio-wave-bar:nth-child(1) { animation-delay: 0s; }
+.audio-wave-bar:nth-child(2) { animation-delay: 0.1s; }
+.audio-wave-bar:nth-child(3) { animation-delay: 0.2s; }
+.audio-wave-bar:nth-child(4) { animation-delay: 0.3s; }
+.audio-wave-bar:nth-child(5) { animation-delay: 0.4s; }

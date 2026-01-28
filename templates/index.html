@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Crop Recommendation</title>
+  <style>
+    body { font-family: Arial; background:#f2f6f3; }
+    .box{
+      background:white; padding:20px; width:420px; margin:25px auto;
+      border-radius:12px; box-shadow:0 0 10px gray;
+    }
+    input, select, button { width:100%; padding:10px; margin:7px 0; border-radius:8px; border:1px solid #ccc; }
+    .row { display:flex; gap:10px; }
+    .row button { width:50%; }
+    .speak { background:#2e86de; color:white; border:none; font-size:15px; cursor:pointer; }
+    .read  { background:#27ae60; color:white; border:none; font-size:15px; cursor:pointer; }
+    .submit{ background:#1f7a3a; color:white; border:none; font-size:16px; cursor:pointer; }
+    small { color:#555; }
+    .saved {
+      background:#f8fff3; border:1px solid #c9f0c0; padding:12px;
+      border-radius:10px; margin-bottom:15px;
+    }
+    .saved h3 { margin:0 0 8px 0; }
+    .saved .btnrow { display:flex; gap:10px; }
+    .saved .btnrow button { flex:1; }
+    .use { background:#111827; color:white; border:none; cursor:pointer; }
+    .clear { background:#ef4444; color:white; border:none; cursor:pointer; }
+  </style>
+</head>
+
+<body>
+<div class="box">
+
+  <!-- Offline Saved Result Card -->
+  <div class="saved" id="savedCard" style="display:none;">
+    <h3>💾 Last Saved Result (Offline)</h3>
+    <div id="savedText"></div>
+    <div class="btnrow">
+      <button type="button" class="use" onclick="useSaved()">Use Saved Values</button>
+      <button type="button" class="clear" onclick="clearSaved()">Clear</button>
+    </div>
+  </div>
+
+  <h2>🌱 Crop Recommendation</h2>
+
+  <label><b>Language:</b></label>
+  <select id="lang" name="lang">
+    <option value="en-IN">English</option>
+    <option value="te-IN">Telugu</option>
+    <option value="hi-IN">Hindi</option>
+  </select>
+
+  <div class="row">
+    <button type="button" class="speak" onclick="startVoice()">🎤 Tap to Speak</button>
+    <button type="button" class="read" onclick="readForm()">🔊 Read Form</button>
+  </div>
+
+  <form action="/predict" method="get" id="cropForm">
+    <input type="hidden" name="lang" id="langHidden" value="en">
+
+    <h3>📍 Location</h3>
+    <input id="village" type="text" name="village" placeholder="Village" required>
+    <input id="mandal" type="text" name="mandal" placeholder="Mandal" required>
+    <input id="district" type="text" name="district" placeholder="District" required>
+    <input id="state" type="text" name="state" placeholder="State" required>
+
+    <h3>🌾 Farming Details</h3>
+    <input id="soil" type="text" name="soil" placeholder="Soil Type (black / loamy / red)" required>
+    <input id="rainfall" type="number" step="0.1" name="rainfall" placeholder="Rainfall (mm)" required>
+    <input id="temperature" type="number" step="0.1" name="temperature" placeholder="Temperature (°C)" required>
+    <input id="acres" type="number" step="0.1" name="acres" placeholder="Acres" required>
+
+    <select id="season" name="season" required>
+      <option value="">Select Season</option>
+      <option value="Kharif">Kharif</option>
+      <option value="Rabi">Rabi</option>
+      <option value="Zaid">Zaid</option>
+    </select>
+
+    <button class="submit" type="submit">Predict Crop ✅</button>
+  </form>
+
+  <small>Voice example: “village ABC mandal XYZ district Nalgonda state Telangana soil black rainfall 120 temperature 28 acres 2 season Kharif”</small>
+</div>
+
+<script>
+  // backend lang: en/te/hi
+  const langMapToBackend = { "en-IN":"en", "te-IN":"te", "hi-IN":"hi" };
+  document.getElementById("lang").addEventListener("change", () => {
+    const selected = document.getElementById("lang").value;
+    document.getElementById("langHidden").value = langMapToBackend[selected] || "en";
+  });
+
+  function speakText(text){
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = document.getElementById("lang").value;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  function readForm(){
+    speakText("Please fill the form. Village, Mandal, District, State, Soil type, Rainfall, Temperature, Acres and Season.");
+  }
+
+  function pickAfter(text, keyword){
+    const idx = text.indexOf(keyword);
+    if(idx === -1) return "";
+    const part = text.substring(idx + keyword.length).trim();
+    return part.split(" ")[0] || "";
+  }
+
+  function applyVoice(text){
+    text = text.toLowerCase();
+
+    const v = pickAfter(text,"village");
+    const m = pickAfter(text,"mandal");
+    const d = pickAfter(text,"district");
+    const s = pickAfter(text,"state");
+    const soil = pickAfter(text,"soil");
+    const rf = pickAfter(text,"rainfall");
+    const temp = pickAfter(text,"temperature");
+    const ac = pickAfter(text,"acres");
+
+    if(v) document.getElementById("village").value = v;
+    if(m) document.getElementById("mandal").value = m;
+    if(d) document.getElementById("district").value = d;
+    if(s) document.getElementById("state").value = s;
+    if(soil) document.getElementById("soil").value = soil;
+    if(rf && !isNaN(rf)) document.getElementById("rainfall").value = rf;
+    if(temp && !isNaN(temp)) document.getElementById("temperature").value = temp;
+    if(ac && !isNaN(ac)) document.getElementById("acres").value = ac;
+
+    if(text.includes("kharif")) document.getElementById("season").value = "Kharif";
+    if(text.includes("rabi")) document.getElementById("season").value = "Rabi";
+    if(text.includes("zaid")) document.getElementById("season").value = "Zaid";
+  }
+
+  function startVoice(){
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if(!SpeechRecognition){
+      alert("Voice input not supported. Use Google Chrome.");
+      return;
+    }
+    const rec = new SpeechRecognition();
+    rec.lang = document.getElementById("lang").value;
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+
+    speakText("Speak now.");
+    rec.start();
+
+    rec.onresult = (e) => {
+      const spoken = e.results[0][0].transcript;
+      applyVoice(spoken);
+      speakText("Filled the form. Please check and submit.");
+    };
+    rec.onerror = () => alert("Voice failed. Try again.");
+  }
+
+  // OFFLINE: show last saved result
+  function showSavedCard(){
+    const raw = localStorage.getItem("last_crop_result");
+    if(!raw) return;
+
+    let data;
+    try { data = JSON.parse(raw); } catch(e) { return; }
+
+    document.getElementById("savedCard").style.display = "block";
+
+    const loc = `${data.location.village}, ${data.location.mandal}, ${data.location.district}, ${data.location.state}`;
+    const txt =
+      `<p><b>Crop:</b> ${data.recommended_crop}</p>` +
+      `<p><b>Profit:</b> ₹ ${data.estimated_profit}</p>` +
+      `<p><b>Location:</b> ${loc}</p>` +
+      `<p><b>Inputs:</b> Acres ${data.inputs.acres}, Soil ${data.inputs.soil}, Rainfall ${data.inputs.rainfall}, Temp ${data.inputs.temperature}, Season ${data.inputs.season}</p>`;
+    document.getElementById("savedText").innerHTML = txt;
+
+    window._savedData = data;
+  }
+
+  function useSaved(){
+    const data = window._savedData;
+    if(!data) return;
+
+    // Fill form from saved
+    document.getElementById("village").value = data.location.village || "";
+    document.getElementById("mandal").value = data.location.mandal || "";
+    document.getElementById("district").value = data.location.district || "";
+    document.getElementById("state").value = data.location.state || "";
+    document.getElementById("soil").value = data.inputs.soil || "";
+    document.getElementById("rainfall").value = data.inputs.rainfall || "";
+    document.getElementById("temperature").value = data.inputs.temperature || "";
+    document.getElementById("acres").value = data.inputs.acres || "";
+    document.getElementById("season").value = data.inputs.season || "";
+
+    alert("Saved values loaded ✅");
+  }
+
+  function clearSaved(){
+    localStorage.removeItem("last_crop_result");
+    document.getElementById("savedCard").style.display = "none";
+    alert("Cleared ✅");
+  }
+
+  showSavedCard();
+</script>
+
+</body>
+</html>
